@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""핫딜척척 정적 사이트 빌드: data/ -> site/
+
+모든 가격은 배송비 포함가(total = price + ship)로 계산해요.
+배송비를 모르는 상품(ship=None)은 순위와 그래프에서 빼요.
+"""
+import json, html, datetime, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DATA, SITE = ROOT / "data", ROOT / "site"
+DOMAIN = "https://hotdeal.chuckchuck.kr"
+ADSENSE = "ca-pub-9525174569093022"
+KST = datetime.timezone(datetime.timedelta(hours=9))
+CATS = ["가전·디지털", "식품", "생활용품", "육아", "패션·뷰티", "반려동물"]
+ICONS = {
+    "가전·디지털": '<path d="M4 6h16v10H4zM9 20h6M12 16v4"/>',
+    "식품": '<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 7 0 9v9"/>',
+    "생활용품": '<path d="M9 3h6v4l2 3v11H7V10l2-3z"/>',
+    "육아": '<circle cx="12" cy="9" r="5"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>',
+    "패션·뷰티": '<path d="M9 3h6l4 4-3 3v11H8V10L5 7z"/>',
+    "반려동물": '<circle cx="7" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3"/>',
+}
+DISCLOSURE = "이 사이트는 쿠팡 파트너스 등 제휴 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
+e = lambda s: html.escape(str(s), quote=True)
+won = lambda v: f"{round(v):,}"
+
+
+def load(name, default):
+    p = DATA / name
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else default
+
+
+def history(deal_id):
+    return load(f"history/{deal_id}.json", [])
+
+
+def stats(deal):
+    """최근 90일 배송비 포함가 기준 평균·최저와 배지."""
+    h = [x["total"] for x in history(deal["id"])[-90:] if x.get("total")]
+    total = deal["total"]
+    if len(h) < 7:  # 기록이 1주일 안 되면 판단하지 않아요
+        return {"avg": None, "min": None, "drop": 0, "badge": None, "days": len(h)}
+    avg, low = sum(h) / len(h), min(h)
+    drop = 1 - total / avg
+    if total <= low:
+        badge = ("low", f"최근 {min(len(h), 90)}일 최저가")
+    elif drop > 0.04:
+        badge = ("below", f"평균보다 {round(drop * 100)}% 저렴")
+    else:
+        badge = ("usual", "평소 가격")
+    return {"avg": avg, "min": low, "drop": drop, "badge": badge, "days": len(h)}
+
+
+def pic(deal):
+    if deal.get("image"):
+        return f'<div class="pic"><img src="{e(deal["image"])}" alt="" loading="lazy" referrerpolicy="no-referrer"></div>'
+    icon = ICONS.get(deal.get("cat"), ICONS["생활용품"])
+    return f'<div class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{icon}</svg></div>'
+
+
+def split(d):
+    ship = "0원" if d["ship"] == 0 else f'{won(d["ship"])}원'
+    return f'<span>상품가 <b>{won(d["price"])}원</b></span> <span>+ 배송비 <b>{ship}</b></span>'
+
+
+def badge(s):
+    return f'<span class="badge {s["badge"][0]}">{e(s["badge"][1])}</span>' if s["badge"] else ""
+
+
+def page(title, desc, path, body, extra_head=""):
+    return f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{DOMAIN}/{path}">
+<link rel="canonical" href="{DOMAIN}/{path}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="assets/style.css?v={VERSION}">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE}" crossorigin="anonymous"></script>
+{extra_head}</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html"><i>%</i>핫딜척척</a>
+  <nav><a href="index.html#today">오늘의 특가</a><a href="index.html#global">해외직구</a><a href="index.html#community">커뮤니티</a></nav>
+</div></header>
+<div class="disc"><div class="wrap">{DISCLOSURE}</div></div>
+<main>{body}</main>
+<footer><div class="wrap">
+  <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="contact.html">문의</a><a href="https://money.chuckchuck.kr">머니척척</a></div>
+  <p>{DISCLOSURE}</p>
+  <p>표시 가격은 배송비 포함가이며 조회 시점 기준이에요. 구매 전 쇼핑몰에서 최종 가격을 확인해 주세요.</p>
+  <p>© 2026 핫딜척척 · 로프트라이프</p>
+</div></footer>
+</body>
+</html>
+"""
+
+
+def deal_card(d, s, i):
+    return (f'<button class="deal" data-i="{i}" data-cat="{e(d["cat"])}" data-total="{d["total"]}" data-drop="{s["drop"]:.4f}">'
+            f'<div class="meta">{e(d["shop"])} · {e(d.get("deliv", ""))}</div><h3>{e(d["name"])}</h3>'
+            f'<div>{badge(s)}</div><div class="body">{pic(d)}<div>'
+            f'<div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div></div></div></button>')
+
+
+def build_index(deals, glob, comm, updated):
+    rows = []
+    for d in deals:
+        if d.get("ship") is None:  # 배송비 모르면 특가 목록에서 빼요
+            continue
+        d["total"] = d["price"] + d["ship"]
+        rows.append((d, stats(d)))
+    rows.sort(key=lambda r: -r[1]["drop"])
+    client = []
+    for d, s in rows:
+        h = [x for x in history(d["id"])[-180:] if x.get("total")]
+        client.append({"name": d["name"], "cat": d["cat"], "shop": d["shop"], "deliv": d.get("deliv", ""),
+                       "price": d["price"], "ship": d["ship"], "total": d["total"], "url": d["url"],
+                       "badge": s["badge"], "h": [[x["date"], x["total"]] for x in h],
+                       "offers": d.get("offers", [])})
+    cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows))
+    if not cards:
+        cards = '<div class="empty" style="grid-column:1/-1"><b>오늘의 특가를 준비하고 있어요</b>곧 배송비 포함가로 정리한 특가가 올라와요.</div>'
+    chips = "".join(f'<button data-c="{c}">{c}</button>' for c in CATS)
+    seg = '<button data-c="전체" class="on">전체</button>' + chips
+
+    feat = ""
+    if rows:
+        fi = next((i for i, (d, s) in enumerate(rows) if s["days"] >= 14), 0)
+        d, s = rows[fi]
+        feat = (f'<div class="card" id="feat"><p class="kick">지금 가장 많이 떨어진 특가</p><div class="feat">{pic(d)}<div>'
+                f'<div class="meta">{e(d["cat"])} · {e(d["shop"])} · {e(d.get("deliv", ""))}</div><h3>{e(d["name"])}</h3>{badge(s)}</div></div>'
+                f'<div class="plabel">배송비 포함가</div><div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div>'
+                + (f'<div class="chartbox"><div class="ct"><span>가격 변동 (3개월, 배송비 포함)</span><span>평균 {won(s["avg"])}원</span></div><svg class="chart" id="fchart" data-i="{fi}"></svg></div>' if s["days"] >= 14 else "")
+                + f'<button class="btn" data-open="{fi}">자세히 보기</button></div>')
+    else:
+        feat = '<div class="card" id="feat"><p class="kick">핫딜척척은 이렇게 보여드려요</p><h3>모든 가격은 배송비 포함가</h3><p class="muted" style="margin-top:8px">크게 보이는 가격은 항상 배송비까지 더한 금액이에요. 상품을 누르면 가격이 어떻게 변해 왔는지 그래프로 보여드려요.</p></div>'
+
+    gl = ""
+    for g in glob:
+        a = g["kr"]["price"] + g["kr"]["ship"]; b = g["ali"]["price"] + g["ali"]["ship"]; mx = max(a, b)
+        win = "kr" if a <= b else "ali"
+        def row(who, o, t, k):
+            return (f'<div class="row{" win" if win == k else ""}"><span class="who">{who}<small>{e(o["days"])}</small></span>'
+                    f'<div class="t"><div class="f" style="width:{t / mx * 100:.1f}%"></div></div><b>{won(t)}원</b></div>')
+        save = f'알리가 {won(a - b)}원 저렴 · 대신 배송이 느려요' if win == "ali" else f'국내가 {won(b - a)}원 저렴하고 배송도 빨라요'
+        gl += (f'<div class="card"><h3>{e(g["name"])}</h3><div class="muted" style="font-size:14px">배송비 포함가</div>'
+               f'{row("국내", g["kr"], a, "kr")}{row("알리", g["ali"], b, "ali")}<div class="save">{save}</div>'
+               f'<div class="sort" style="margin-top:12px"><a class="go" href="{e(g["kr"]["url"])}" rel="sponsored noopener" target="_blank">국내 보기</a>'
+               f'<a class="go" href="{e(g["ali"]["url"])}" rel="sponsored noopener" target="_blank">알리 보기</a></div></div>')
+    gsec = (f'<section class="band" id="global" style="padding-top:8px"><div class="wrap"><h2>해외직구 비교</h2>'
+            f'<div class="muted">국내 최저가와 알리익스프레스를 배송비 포함가로 나란히 봐요.</div><div class="cmp">{gl}</div>'
+            f'<p class="note">해외직구는 관부가세가 따로 붙을 수 있어요. 배송 기간은 쇼핑몰 안내 기준이에요.</p></div></section>') if gl else ""
+
+    cl = "".join(f'<li><a href="{e(c["url"])}" rel="nofollow noopener" target="_blank"><div><div class="tt">{e(c["title"])}</div>'
+                 f'<div class="src">{e(c["source"])} · {e(c.get("time", ""))}</div></div><span class="go">원문 보기 ↗</span></a></li>' for c in comm[:20])
+    csec = (f'<section class="band" id="community" style="padding-top:8px"><div class="wrap"><h2>커뮤니티 핫딜</h2>'
+            f'<div class="muted">다른 커뮤니티에 올라온 핫딜 제목만 모았어요. 누르면 원래 글로 이동해요.</div><ul class="list">{cl}</ul></div></section>') if cl else ""
+
+    body = f"""
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>진짜 싼 건지,<br>그래프 보고 사요.</h1>
+      <p>모든 가격은 배송비 포함가예요. 오늘의 특가를 하루 3번 모아 드려요.</p>
+      <form class="search" id="sform"><input id="q" placeholder="상품 이름으로 찾기" aria-label="상품 검색"><button>검색</button></form>
+      <div class="hero-links" id="hchips">{chips}</div>
+    </div>
+    {feat}
+  </div></section>
+  <section class="band" id="today"><div class="wrap">
+    <div class="head">
+      <div><h2>오늘의 특가</h2><div class="muted" id="cnt">{len(rows)}개 상품 · 배송비 포함가 기준</div></div>
+      <div class="sort" id="sort"><button class="on" data-s="drop">많이 떨어진 순</button><button data-s="low">낮은 가격 순</button></div>
+    </div>
+    <div class="seg" id="cats">{seg}</div>
+    <div class="grid" id="deals">{cards}</div>
+    <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 순위에서 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: {e(updated)}</p>
+    <div class="ad">광고</div>
+  </div></section>
+  {gsec}
+  {csec}
+  <dialog id="dlg"><div class="dlg">
+    <button class="x" id="dx" aria-label="닫기">×</button>
+    <div class="meta" id="dmeta"></div>
+    <h3 id="dname" style="font-size:24px;font-weight:800;padding-right:48px;letter-spacing:-.01em"></h3>
+    <div id="dbadge"></div>
+    <div class="plabel">배송비 포함가</div>
+    <div class="total" id="dtotal"></div>
+    <div class="split" id="dsplit"></div>
+    <div id="dgraph">
+      <div class="seg" id="dper" style="margin-top:16px"><button data-d="30">1개월</button><button class="on" data-d="90">3개월</button><button data-d="180">전체</button></div>
+      <div class="chartbox"><div class="ct"><span>가격 변동 (배송비 포함)</span><span id="drange"></span></div><svg class="chart" id="dchart"></svg></div>
+      <div class="stats" id="dstats"></div>
+    </div>
+    <p class="note" id="dwait" hidden>가격 기록을 모으는 중이에요. 1주일쯤 지나면 그래프가 보여요.</p>
+    <div id="dshopsbox" hidden><div class="plabel">쇼핑몰별 배송비 포함가</div><ul class="shops" id="dshops"></ul></div>
+    <a class="btn" id="dgo" href="#" rel="sponsored noopener" target="_blank">쇼핑몰에서 보기</a>
+    <div class="aff">제휴 링크 · 가격과 배송비는 조회 시점 기준이에요</div>
+  </div></dialog>
+  <script type="application/json" id="data">{json.dumps(client, ensure_ascii=False).replace("</", "<\\/")}</script>
+  <script src="assets/app.js?v={VERSION}"></script>
+"""
+    return page("핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 가격 그래프",
+                "쿠팡, G마켓, 11번가 등 오늘의 특가를 배송비 포함가로 모아 보고, 가격 변동 그래프로 지금 사도 되는 가격인지 확인하세요.",
+                "", body)
+
+
+def prose(title, inner, path):
+    return page(f"{title} - 핫딜척척", f"핫딜척척 {title}", path, f'<div class="wrap prose">{inner}</div>')
+
+
+ABOUT = """<h1>핫딜척척 소개</h1>
+<p>핫딜척척은 여러 쇼핑몰의 특가를 <b>배송비 포함가</b>로 모아 보여주는 사이트예요. 상품가만 싸고 배송비가 비싼 경우를 걸러 내기 위해, 크게 보이는 가격은 항상 배송비까지 더한 금액이에요.</p>
+<p>상품마다 가격을 하루 3번 기록해서, 지금 가격이 평소보다 싼지 그래프로 보여드려요.</p>
+<h2>가격 정보는 어디서 오나요</h2>
+<p>쇼핑몰 화면을 긁어오지 않고, 쿠팡 파트너스 등 각 쇼핑몰의 공식 API와 제휴 프로그램으로 받은 정보만 사용해요. 가격과 배송비는 조회 시점 기준이며, 쇼핑몰에서 바뀔 수 있어요.</p>
+<h2>제휴 수수료 안내</h2>
+<p>""" + DISCLOSURE + """ 수수료는 사이트 운영에 쓰이며, 구매자가 내는 가격에는 영향을 주지 않아요.</p>
+<p>핫딜척척은 <a href="https://money.chuckchuck.kr">머니척척</a>과 같은 척척 시리즈 사이트예요.</p>"""
+
+PRIVACY = """<h1>개인정보처리방침</h1>
+<p>핫딜척척(이하 "사이트")은 이용자의 개인정보를 중요하게 생각합니다.</p>
+<h2>1. 수집하는 정보</h2>
+<p>사이트는 회원가입이 없으며, 이름·연락처 등 개인정보를 수집하지 않습니다. 검색어와 필터 선택은 이용자의 기기 안에서만 처리됩니다.</p>
+<h2>2. 쿠키와 광고</h2>
+<p>사이트는 Google AdSense 등 제3자 광고를 게재할 수 있습니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이전 방문 기록을 바탕으로 광고를 게재할 수 있습니다. 이용자는 Google 광고 설정에서 맞춤 광고를 해제할 수 있습니다.</p>
+<h2>3. 제휴 링크</h2>
+<p>상품 링크는 쿠팡 파트너스 등 제휴 링크이며, 링크를 통해 쇼핑몰로 이동하면 해당 쇼핑몰이 구매 확인을 위해 쿠키를 사용할 수 있습니다. 쇼핑몰의 개인정보 처리는 각 쇼핑몰의 방침을 따릅니다.</p>
+<h2>4. 방문 통계</h2>
+<p>사이트 개선을 위해 방문 수, 접속 기기 같은 익명 통계를 수집할 수 있으며, 이 정보로 개인을 식별하지 않습니다.</p>
+<h2>5. 문의</h2>
+<p>개인정보 관련 문의: loftlife@naver.com</p>
+<p>시행일: 2026년 12월 17일</p>"""
+
+CONTACT = """<h1>문의</h1>
+<p>가격 오류 제보, 광고·제휴 문의, 커뮤니티 글 삭제 요청은 아래 메일로 보내 주세요.</p>
+<ul><li>이메일: loftlife@naver.com</li><li>상호: 로프트라이프</li><li>대표: 오승현</li></ul>
+<p>커뮤니티 핫딜 목록에 실린 글의 작성자나 운영자가 삭제를 요청하면 바로 내려요.</p>"""
+
+
+def main():
+    global VERSION
+    now = datetime.datetime.now(KST)
+    VERSION = now.strftime("%y%m%d%H%M")
+    meta = load("deals.json", {"updated": "", "deals": []})
+    out = {
+        "index.html": build_index(meta["deals"], load("global.json", []), load("community.json", []), meta.get("updated") or now.strftime("%m월 %d일 %H:%M")),
+        "about.html": prose("소개", ABOUT, "about.html"),
+        "privacy.html": prose("개인정보처리방침", PRIVACY, "privacy.html"),
+        "contact.html": prose("문의", CONTACT, "contact.html"),
+    }
+    for name, text in out.items():
+        (SITE / name).write_text(text, encoding="utf-8")
+    (SITE / "CNAME").write_text("hotdeal.chuckchuck.kr\n")
+    (SITE / ".nojekyll").write_text("")
+    (SITE / "ads.txt").write_text("google.com, pub-9525174569093022, DIRECT, f08c47fec0942fa0\n")
+    (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
+    today = now.strftime("%Y-%m-%d")
+    urls = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{today}</lastmod></url>" for p in ["", "about.html", "privacy.html", "contact.html"])
+    (SITE / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
+    print(f"built {len(out)} pages, {len(meta['deals'])} deals")
+
+
+VERSION = "0"
+if __name__ == "__main__":
+    main()

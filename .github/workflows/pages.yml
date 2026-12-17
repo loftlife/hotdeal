@@ -1,0 +1,55 @@
+name: 가격 갱신 + 배포
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 한국 시간 07:45, 12:00, 20:00 (GitHub 예약 실행은 몇 분 늦을 수 있어요)
+    - cron: "45 22 * * *"
+    - cron: "0 3 * * *"
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # 쿠팡 API 호출은 예약·수동 실행 때만 (코드 수정 push 때는 부르지 않아 호출 제한을 지켜요)
+      - name: 가격 갱신
+        if: github.event_name != 'push'
+        env:
+          COUPANG_ACCESS_KEY: ${{ secrets.COUPANG_ACCESS_KEY }}
+          COUPANG_SECRET_KEY: ${{ secrets.COUPANG_SECRET_KEY }}
+        run: python scripts/update.py
+      - name: 사이트 만들기
+        run: python scripts/build.py
+      - name: 가격 기록 저장
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "hotdeal-bot"
+          git config user.email "hotdeal-bot@users.noreply.github.com"
+          git add data site
+          git diff --cached --quiet || git commit -m "가격 갱신 $(TZ=Asia/Seoul date +'%m-%d %H:%M')"
+          git push
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4

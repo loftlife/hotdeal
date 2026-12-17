@@ -1,0 +1,74 @@
+{
+const $=id=>document.getElementById(id);
+const D=JSON.parse($('data').textContent||'[]');
+const won=v=>Math.round(v).toLocaleString('ko-KR');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=s=>{const [,m,d]=s.split('-');return (+m)+'.'+(+d)};
+
+function draw(svg,h,full){
+  if(!svg||h.length<2)return;
+  const w=svg.clientWidth||300,ht=svg.clientHeight||120,vs=h.map(x=>x[1]),lo=Math.min(...vs),hi=Math.max(...vs),avg=vs.reduce((a,b)=>a+b,0)/vs.length;
+  const pl=4,pr=8,pt=20,pb=24;
+  const X=i=>pl+i/(h.length-1)*(w-pl-pr),Y=v=>pt+(hi===lo?.5:(hi-v)/(hi-lo))*(ht-pt-pb);
+  const d=h.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x[1]).toFixed(1)).join('');
+  let s='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(avg)+'" y2="'+Y(avg)+'" stroke="var(--sub)" stroke-dasharray="4 4"/>';
+  s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" stroke="var(--main)" stroke-dasharray="2 3" opacity=".7"/>';
+  s+='<path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" opacity=".85"/>';
+  s+='<circle cx="'+X(h.length-1)+'" cy="'+Y(h[h.length-1][1])+'" r="5" fill="var(--main)"/>';
+  s+='<text x="'+(w-pr)+'" y="'+(Y(avg)+15)+'" font-size="12" fill="var(--sub)" text-anchor="end">평균 '+won(avg)+'원</text>';
+  s+='<text x="'+pl+'" y="'+(Y(lo)-5)+'" font-size="12" fill="var(--main)" font-weight="700">최저 '+won(lo)+'원</text>';
+  s+='<text x="'+pl+'" y="'+(ht-2)+'" font-size="12" fill="var(--sub)">'+md(h[0][0])+'</text>';
+  s+='<text x="'+(w-pr)+'" y="'+(ht-2)+'" font-size="12" fill="var(--sub)" text-anchor="end">'+md(h[h.length-1][0])+'</text>';
+  svg.setAttribute('viewBox','0 0 '+w+' '+ht);svg.innerHTML=s;
+}
+const fc=$('fchart');
+if(fc){const fd=D[+fc.dataset.i];const go=()=>draw(fc,fd.h.slice(-90),true);const ro=new ResizeObserver(go);ro.observe(fc)}
+
+// 필터·정렬·검색
+let cat='전체',sort='drop',q='';
+const grid=$('deals');
+function apply(){
+  if(!grid)return;
+  const cards=[...grid.querySelectorAll('.deal')];
+  cards.sort((a,b)=>sort==='low'?a.dataset.total-b.dataset.total:b.dataset.drop-a.dataset.drop);
+  let n=0;
+  cards.forEach(c=>{const d=D[+c.dataset.i],ok=(cat==='전체'||d.cat===cat)&&(!q||d.name.includes(q));c.hidden=!ok;if(ok)n++;grid.appendChild(c)});
+  $('cnt').textContent=(q?'"'+q+'" 검색 결과 ':'')+n+'개 상품 · 배송비 포함가 기준';
+}
+function setCat(c){cat=c;document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));apply()}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)};
+$('hchips').onclick=e=>{const b=e.target.closest('button');if(b){q='';$('q').value='';setCat(b.dataset.c);$('today').scrollIntoView({behavior:'smooth'})}};
+$('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));apply()};
+$('sform').onsubmit=e=>{e.preventDefault();q=$('q').value.trim();setCat('전체');$('today').scrollIntoView({behavior:'smooth'})};
+
+// 상세 보기
+const dlg=$('dlg');let cur=null,per=90;
+function dfill(){
+  const it=D[cur],h=it.h.slice(-per),has=it.h.length>=7;
+  $('dgraph').hidden=!has;$('dwait').hidden=has;
+  if(!has)return;
+  const vs=h.map(x=>x[1]),avg=vs.reduce((a,b)=>a+b,0)/vs.length;
+  $('drange').textContent=per===180?'최근 6개월':per===90?'최근 3개월':'최근 1개월';
+  $('dstats').innerHTML='<div>지금<b>'+won(it.total)+'원</b></div><div>평균<b>'+won(avg)+'원</b></div><div class="lo">최저<b>'+won(Math.min(...vs))+'원</b></div><div>최고<b>'+won(Math.max(...vs))+'원</b></div>';
+  requestAnimationFrame(()=>draw($('dchart'),h,true));
+}
+function open(i){
+  cur=i;const it=D[i];
+  $('dmeta').textContent=it.cat+' · '+it.shop+(it.deliv?' · '+it.deliv:'');
+  $('dname').textContent=it.name;
+  $('dbadge').innerHTML=it.badge?'<span class="badge '+esc(it.badge[0])+'">'+esc(it.badge[1])+'</span>':'';
+  $('dtotal').innerHTML=won(it.total)+'<small>원</small>';
+  $('dsplit').innerHTML='<span>상품가 <b>'+won(it.price)+'원</b></span> <span>+ 배송비 <b>'+won(it.ship)+'원</b></span>';
+  const sh=[{shop:it.shop,price:it.price,ship:it.ship,url:it.url},...(it.offers||[])].sort((a,b)=>(a.price+a.ship)-(b.price+b.ship));
+  $('dshopsbox').hidden=sh.length<2;
+  $('dshops').innerHTML=sh.map((x,k)=>'<li'+(k?'':' class="best"')+'><span><b>'+esc(x.shop)+'</b>'+(k?'':' <em>최저</em>')+'<small>상품가 '+won(x.price)+'원 + 배송비 '+won(x.ship)+'원</small></span><strong>'+won(x.price+x.ship)+'원</strong></li>').join('');
+  $('dgo').href=it.url;$('dgo').textContent=it.shop+'에서 보기';
+  dlg.showModal();dfill();
+}
+if(grid)grid.onclick=e=>{const b=e.target.closest('.deal');if(b)open(+b.dataset.i)};
+document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>open(+b.dataset.open));
+$('dper').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=+b.dataset.d;document.querySelectorAll('#dper button').forEach(x=>x.classList.toggle('on',x===b));dfill()};
+$('dx').onclick=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+const rdo=new ResizeObserver(()=>{if(dlg.open)dfill()});rdo.observe($('dchart'));
+}

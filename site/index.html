@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 가격 그래프</title>
+<meta name="description" content="쿠팡, G마켓, 11번가 등 오늘의 특가를 배송비 포함가로 모아 보고, 가격 변동 그래프로 지금 사도 되는 가격인지 확인하세요.">
+<meta property="og:title" content="핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 가격 그래프">
+<meta property="og:description" content="쿠팡, G마켓, 11번가 등 오늘의 특가를 배송비 포함가로 모아 보고, 가격 변동 그래프로 지금 사도 되는 가격인지 확인하세요.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hotdeal.chuckchuck.kr/">
+<link rel="canonical" href="https://hotdeal.chuckchuck.kr/">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="assets/style.css?v=2612171659">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9525174569093022" crossorigin="anonymous"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="index.html"><i>%</i>핫딜척척</a>
+  <nav><a href="index.html#today">오늘의 특가</a><a href="index.html#global">해외직구</a><a href="index.html#community">커뮤니티</a></nav>
+</div></header>
+<div class="disc"><div class="wrap">이 사이트는 쿠팡 파트너스 등 제휴 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div></div>
+<main>
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>진짜 싼 건지,<br>그래프 보고 사요.</h1>
+      <p>모든 가격은 배송비 포함가예요. 오늘의 특가를 하루 3번 모아 드려요.</p>
+      <form class="search" id="sform"><input id="q" placeholder="상품 이름으로 찾기" aria-label="상품 검색"><button>검색</button></form>
+      <div class="hero-links" id="hchips"><button data-c="가전·디지털">가전·디지털</button><button data-c="식품">식품</button><button data-c="생활용품">생활용품</button><button data-c="육아">육아</button><button data-c="패션·뷰티">패션·뷰티</button><button data-c="반려동물">반려동물</button></div>
+    </div>
+    <div class="card" id="feat"><p class="kick">핫딜척척은 이렇게 보여드려요</p><h3>모든 가격은 배송비 포함가</h3><p class="muted" style="margin-top:8px">크게 보이는 가격은 항상 배송비까지 더한 금액이에요. 상품을 누르면 가격이 어떻게 변해 왔는지 그래프로 보여드려요.</p></div>
+  </div></section>
+  <section class="band" id="today"><div class="wrap">
+    <div class="head">
+      <div><h2>오늘의 특가</h2><div class="muted" id="cnt">0개 상품 · 배송비 포함가 기준</div></div>
+      <div class="sort" id="sort"><button class="on" data-s="drop">많이 떨어진 순</button><button data-s="low">낮은 가격 순</button></div>
+    </div>
+    <div class="seg" id="cats"><button data-c="전체" class="on">전체</button><button data-c="가전·디지털">가전·디지털</button><button data-c="식품">식품</button><button data-c="생활용품">생활용품</button><button data-c="육아">육아</button><button data-c="패션·뷰티">패션·뷰티</button><button data-c="반려동물">반려동물</button></div>
+    <div class="grid" id="deals"><div class="empty" style="grid-column:1/-1"><b>오늘의 특가를 준비하고 있어요</b>곧 배송비 포함가로 정리한 특가가 올라와요.</div></div>
+    <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 순위에서 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: 12월 17일 16:59</p>
+    <div class="ad">광고</div>
+  </div></section>
+  
+  
+  <dialog id="dlg"><div class="dlg">
+    <button class="x" id="dx" aria-label="닫기">×</button>
+    <div class="meta" id="dmeta"></div>
+    <h3 id="dname" style="font-size:24px;font-weight:800;padding-right:48px;letter-spacing:-.01em"></h3>
+    <div id="dbadge"></div>
+    <div class="plabel">배송비 포함가</div>
+    <div class="total" id="dtotal"></div>
+    <div class="split" id="dsplit"></div>
+    <div id="dgraph">
+      <div class="seg" id="dper" style="margin-top:16px"><button data-d="30">1개월</button><button class="on" data-d="90">3개월</button><button data-d="180">전체</button></div>
+      <div class="chartbox"><div class="ct"><span>가격 변동 (배송비 포함)</span><span id="drange"></span></div><svg class="chart" id="dchart"></svg></div>
+      <div class="stats" id="dstats"></div>
+    </div>
+    <p class="note" id="dwait" hidden>가격 기록을 모으는 중이에요. 1주일쯤 지나면 그래프가 보여요.</p>
+    <div id="dshopsbox" hidden><div class="plabel">쇼핑몰별 배송비 포함가</div><ul class="shops" id="dshops"></ul></div>
+    <a class="btn" id="dgo" href="#" rel="sponsored noopener" target="_blank">쇼핑몰에서 보기</a>
+    <div class="aff">제휴 링크 · 가격과 배송비는 조회 시점 기준이에요</div>
+  </div></dialog>
+  <script type="application/json" id="data">[]</script>
+  <script src="assets/app.js?v=2612171659"></script>
+</main>
+<footer><div class="wrap">
+  <div class="links"><a href="about.html">소개</a><a href="privacy.html">개인정보처리방침</a><a href="contact.html">문의</a><a href="https://money.chuckchuck.kr">머니척척</a></div>
+  <p>이 사이트는 쿠팡 파트너스 등 제휴 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+  <p>표시 가격은 배송비 포함가이며 조회 시점 기준이에요. 구매 전 쇼핑몰에서 최종 가격을 확인해 주세요.</p>
+  <p>© 2026 핫딜척척 · 로프트라이프</p>
+</div></footer>
+</body>
+</html>
