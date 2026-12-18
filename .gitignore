@@ -1,2 +1,9 @@
 __pycache__/
 .DS_Store
+data/community.json
+site/*.html
+site/sitemap.xml
+site/robots.txt
+site/ads.txt
+site/CNAME
+site/.nojekyll
