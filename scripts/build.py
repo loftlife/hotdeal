@@ -155,8 +155,11 @@ def prep_picks(deals):
         if d.get("ship") is None:  # 배송비 모르면 특가 목록에서 빼요
             continue
         d["total"] = d["price"] + d["ship"]
-        rows.append((d, stats(d)))
-    rows.sort(key=lambda r: -r[1]["drop"])
+        st = stats(d)
+        if st["days"] < 7 and d.get("orig"):  # 기록이 쌓이기 전에는 쇼핑몰 정가 대비 할인율로 순서를 정해요
+            st["drop"] = max(0, 1 - d["total"] / d["orig"])
+        rows.append((d, st))
+    rows.sort(key=lambda r: -r[1]["drop"])  # 메인 롤링 5개도 이 순서(할인 폭 큰 순)
     client = []
     for d, s in rows:
         h = [x for x in history(d["id"])[-180:] if x.get("total")]
