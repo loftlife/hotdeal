@@ -130,3 +130,15 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .cp iframe{display:block;width:100%;max-width:680px;height:140px;border:0;margin:0 auto}
 .cp-n{font-size:12.5px;color:var(--sub);margin-top:8px}
 [hidden]{display:none!important}
+.hero-s{padding:32px 0 36px}.hero-s .wrap{display:block}.hero-s h1{font-size:clamp(28px,6vw,40px)}
+.hl{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid var(--line)}
+.hl li{border-bottom:1px solid var(--line)}
+.hl a{display:block;padding:14px 4px;text-decoration:none;color:inherit}
+.hl a:hover .ht{color:var(--main)}
+.hm{font-size:13px;color:var(--sub);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hm .shop{background:var(--main-soft);color:var(--main);font-weight:700;padding:2px 8px;border-radius:6px}
+.ht{font-size:17px;font-weight:700;margin-top:4px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hp{margin-top:4px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.hp b{font-size:19px;font-weight:800}.hp b small{font-size:14px;margin-left:1px}.hp span{font-size:13px;color:var(--sub)}
+.hl .empty{padding:28px 0;text-align:center;color:var(--sub)}.hl .empty b{display:block;color:var(--ink);font-size:17px}
+.more{display:block;width:100%;margin-top:14px;height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}

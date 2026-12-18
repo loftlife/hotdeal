@@ -37,9 +37,8 @@ function apply(){
 }
 function setCat(c){cat=c;document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));apply()}
 $('cats').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)};
-$('hchips').onclick=e=>{const b=e.target.closest('button');if(b){q='';$('q').value='';setCat(b.dataset.c);$('today').scrollIntoView({behavior:'smooth'})}};
 $('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));apply()};
-$('sform').onsubmit=e=>{e.preventDefault();q=$('q').value.trim();setCat('전체');$('today').scrollIntoView({behavior:'smooth'})};
+$('sform').onsubmit=e=>{e.preventDefault();q=$('q').value.trim();setCat('전체');hq=q;hshow=30;happly();$('hot').scrollIntoView({behavior:'smooth'})};
 
 // 상세 보기
 const dlg=$('dlg');let cur=null,per=90;
@@ -71,4 +70,15 @@ $('dper').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=+b.dat
 $('dx').onclick=()=>dlg.close();
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const rdo=new ResizeObserver(()=>{if(dlg.open)dfill()});rdo.observe($('dchart'));
+
+// 커뮤니티 핫딜
+let hf='전체',hq='',hshow=30;
+function ago(t){const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}
+function happly(){let n=0;
+  document.querySelectorAll('#hlist li[data-s]').forEach(x=>{const ok=(hf==='전체'||x.dataset.r===hf||x.dataset.s===hf)&&(!hq||x.textContent.includes(hq));if(ok)n++;x.hidden=!ok||n>hshow});
+  $('hcnt').textContent=(hq?'"'+hq+'" 검색 결과 ':'')+n+'개 · 최근 3일';$('hmore').hidden=n<=hshow}
+document.querySelectorAll('#hlist time').forEach(t=>t.textContent=ago(t.getAttribute('datetime')));
+$('hsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;hshow=30;document.querySelectorAll('#hsrc button').forEach(x=>x.classList.toggle('on',x===b));happly()};
+$('hmore').onclick=()=>{hshow+=30;happly()};
+happly();
 }
