@@ -80,6 +80,7 @@ def page(title, desc, path, body, extra_head=""):
 <meta property="og:type" content="website">
 <meta property="og:url" content="{DOMAIN}/{path}">
 <link rel="canonical" href="{DOMAIN}/{path}">
+<meta name="naver-site-verification" content="b558cbfdbd4268b6ba753acf6e7c9d8cd1655654" />
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css">
 <link rel="stylesheet" href="assets/style.css?v={VERSION}">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE}" crossorigin="anonymous"></script>
