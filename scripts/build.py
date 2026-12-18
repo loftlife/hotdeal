@@ -182,6 +182,11 @@ def build_index(deals, glob, comm, updated):
     <div class="seg" id="cats">{seg}</div>
     <div class="grid" id="deals">{cards}</div>
     <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 순위에서 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: {e(updated)}</p>
+    <div class="cp">
+      <div class="cp-t">쿠팡 카테고리 베스트</div>
+      <iframe src="https://ads-partners.coupang.com/widgets.html?id=1068628&template=carousel&trackingCode=AF5290367&subId=hotdeal&width=680&height=140&tsource=" width="680" height="140" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 카테고리 베스트"></iframe>
+      <div class="cp-n">이 배너는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+    </div>
     <div class="ad">광고</div>
   </div></section>
   {gsec}
