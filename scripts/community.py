@@ -3,7 +3,8 @@
 
 - 제목·원문 링크·시간만 저장하고, 누르면 원래 글로 이동해요.
 - 제목에서 쇼핑몰·가격·배송비를 읽어 배송비 포함가를 계산해요. 배송비를 모르면 비워 둬요.
-- 30분마다 실행돼요. 저장소에 기록하지 않고 data/community.json만 새로 만들어요.
+- 30분마다 실행돼요. 저장소에 기록하지 않고 data/community.json과 site/community.json을 새로 만들어요.
+- 어떤 곳이 잠깐 실패하면 지금 사이트에 떠 있는 목록(site/community.json)으로 그곳을 채워요.
 """
 import json, re, sys, pathlib, datetime, urllib.request
 import xml.etree.ElementTree as ET
@@ -99,20 +100,38 @@ def fetch(url):
     return raw.decode("utf-8", "replace")
 
 
+LIVE = "https://hotdeal.chuckchuck.kr/community.json"
+
+
+def previous():
+    """지금 사이트에 떠 있는 목록. 가져오기가 잠깐 실패한 곳은 이걸로 채워요."""
+    if OUT.exists():
+        try:
+            return json.loads(OUT.read_text(encoding="utf-8")).get("items", [])
+        except ValueError:
+            pass
+    try:
+        return json.loads(fetch(LIVE)).get("items", [])
+    except Exception as ex:
+        print(f"이전 목록 없음: {ex}")
+        return []
+
+
 def main():
     now = datetime.datetime.now(KST)
-    items, ok = [], 0
+    items, failed = [], []
     for f in FEEDS:
         try:
             got = read_feed(fetch(f["url"]), f)
-            ok += 1
             print(f"{f['source']} {f['board']}: {len(got)}개")
             items += got
         except Exception as ex:  # 한 곳이 안 돼도 나머지는 보여줘요
             print(f"{f['source']} {f['board']}: 실패 {ex}", file=sys.stderr)
-    if not ok and OUT.exists():
-        print("모두 실패해서 이전 목록을 그대로 둬요")
-        return
+            failed.append((f["source"], f["board"]))
+    if failed:
+        old = [d for d in previous() if (d.get("source"), d.get("board")) in failed]
+        print(f"실패한 곳은 이전 목록 {len(old)}개로 채워요")
+        items += old
     cut = now - datetime.timedelta(hours=KEEP_HOURS)
     seen, keep = set(), []
     for d in sorted(items, key=lambda x: x["time"], reverse=True):
@@ -122,6 +141,7 @@ def main():
         keep.append(d)
     OUT.write_text(json.dumps({"updated": now.isoformat(timespec="minutes"), "items": keep[:150]},
                               ensure_ascii=False, indent=1), encoding="utf-8")
+    (ROOT / "site" / "community.json").write_text(OUT.read_text(encoding="utf-8"), encoding="utf-8")
     print(f"총 {len(keep[:150])}개 저장")
 
 
