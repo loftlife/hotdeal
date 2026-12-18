@@ -211,7 +211,17 @@ def build_index(deals, comm, updated):
         feat = '<div class="card"><p class="kick">핫딜척척은 이렇게 보여드려요</p><h3>모든 가격은 배송비 포함가</h3><p class="muted" style="margin-top:8px">크게 보이는 가격은 항상 배송비까지 더한 금액이에요.</p></div>'
     cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows[:12])) or EMPTY_PICKS
     citems = comm_items(comm)
-    hot = "".join(hot_row(c) for c in citems[:24]) or EMPTY_HOT
+    hot = "".join(hot_row(c) for c in citems[:24])
+    # 커뮤니티 핫딜을 못 가져온 때는 빈 칸 대신 쿠팡 배너·광고만 보여 줘요
+    hotsec = (f"""  <section class="band" id="hot"><div class="wrap">
+    <div class="head"><div><h2>지금 올라온 핫딜</h2><div class="muted">뽐뿌·루리웹 · 30분마다 갱신</div></div><a class="morel" href="hot.html">더보기 →</a></div>
+    <ul class="hl" id="hlist">{hot}</ul>
+    <a class="more" href="hot.html">지금 올라온 핫딜 {len(citems)}개 전체 보기</a>
+    {HOT_NOTE}
+{CP_BANNER}    <div class="ad">광고</div>
+  </div></section>
+""" if hot else
+              f"""  <section class="band" id="hot"><div class="wrap">\n{CP_BANNER}    <div class="ad">광고</div>\n  </div></section>\n""")
     body = f"""
   <section class="hero"><div class="wrap">
     <div>
@@ -226,14 +236,7 @@ def build_index(deals, comm, updated):
     <div class="grid" id="deals">{cards}</div>
     <a class="more" href="picks.html">추천 특가 {len(rows)}개 전체 보기</a>
   </div></section>
-  <section class="band" id="hot"><div class="wrap">
-    <div class="head"><div><h2>지금 올라온 핫딜</h2><div class="muted">뽐뿌·루리웹 · 30분마다 갱신</div></div><a class="morel" href="hot.html">더보기 →</a></div>
-    <ul class="hl" id="hlist">{hot}</ul>
-    <a class="more" href="hot.html">지금 올라온 핫딜 {len(citems)}개 전체 보기</a>
-    {HOT_NOTE}
-{CP_BANNER}    <div class="ad">광고</div>
-  </div></section>
-""" + tail(client)
+{hotsec}""" + tail(client)
     return page("핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 커뮤니티 핫딜",
                 "핫딜척척이 고른 오늘의 특가와 뽐뿌·루리웹 커뮤니티 핫딜을 배송비 포함가로 한곳에서 보세요.", "", body)
 
