@@ -1,5 +1,6 @@
 {
 const $=id=>document.getElementById(id);
+const dlg=$('dlg');
 const D=JSON.parse($('data').textContent||'[]');
 const won=v=>Math.round(v).toLocaleString('ko-KR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -21,27 +22,36 @@ function draw(svg,h,full){
   s+='<text x="'+(w-pr)+'" y="'+(ht-2)+'" font-size="12" fill="var(--sub)" text-anchor="end">'+md(h[h.length-1][0])+'</text>';
   svg.setAttribute('viewBox','0 0 '+w+' '+ht);svg.innerHTML=s;
 }
-const fc=$('fchart');
-if(fc){const fd=D[+fc.dataset.i];const go=()=>draw(fc,fd.h.slice(-90),true);const ro=new ResizeObserver(go);ro.observe(fc)}
+document.querySelectorAll('.fchart').forEach(fc=>{const fd=D[+fc.dataset.i];new ResizeObserver(()=>draw(fc,fd.h.slice(-90),true)).observe(fc)});
 
-// 필터·정렬·검색
-let cat='전체',sort='drop',q='';
+// 메인 롤링 (5개, 4초마다, 손으로 넘기기 가능)
+const track=$('track');
+if(track&&track.children.length>1){
+  const dots=[...$('dots').children];let k=0,stop=false;
+  const go=i=>{k=(i+track.children.length)%track.children.length;track.scrollTo({left:track.children[k].offsetLeft-track.children[0].offsetLeft,behavior:'smooth'})};
+  track.addEventListener('scroll',()=>{const i=Math.round(track.scrollLeft/(track.children[0].offsetWidth+48));if(i!==k)k=i;dots.forEach((d,j)=>d.classList.toggle('on',j===k))},{passive:true});
+  dots.forEach((d,j)=>d.onclick=()=>{stop=true;go(j)});
+  ['pointerdown','touchstart','mouseenter'].forEach(ev=>track.addEventListener(ev,()=>stop=true,{passive:true}));
+  track.addEventListener('mouseleave',()=>stop=false);
+  setInterval(()=>{if(!stop&&!document.hidden&&!(dlg&&dlg.open))go(k+1)},4000);
+}
+
+// 필터·정렬 (추천 특가 페이지)
+let cat='전체',sort='drop';
 const grid=$('deals');
 function apply(){
-  if(!grid)return;
+  if(!grid||!$('cats'))return;
   const cards=[...grid.querySelectorAll('.deal')];
   cards.sort((a,b)=>sort==='low'?a.dataset.total-b.dataset.total:b.dataset.drop-a.dataset.drop);
   let n=0;
-  cards.forEach(c=>{const d=D[+c.dataset.i],ok=(cat==='전체'||d.cat===cat)&&(!q||d.name.includes(q));c.hidden=!ok;if(ok)n++;grid.appendChild(c)});
-  $('cnt').textContent=(q?'"'+q+'" 검색 결과 ':'')+n+'개 상품 · 배송비 포함가 기준';
+  cards.forEach(c=>{const d=D[+c.dataset.i],ok=cat==='전체'||d.cat===cat;c.hidden=!ok;if(ok)n++;grid.appendChild(c)});
+  $('cnt').textContent=n+'개 상품 · 배송비 포함가 기준';
 }
-function setCat(c){cat=c;document.querySelectorAll('#cats button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));apply()}
-$('cats').onclick=e=>{const b=e.target.closest('button');if(b)setCat(b.dataset.c)};
-$('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));apply()};
-$('sform').onsubmit=e=>{e.preventDefault();q=$('q').value.trim();setCat('전체');hq=q;hshow=30;happly();$('hot').scrollIntoView({behavior:'smooth'})};
+if($('cats'))$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('on',x===b));apply()};
+if($('sort'))$('sort').onclick=e=>{const b=e.target.closest('button');if(!b)return;sort=b.dataset.s;document.querySelectorAll('#sort button').forEach(x=>x.classList.toggle('on',x===b));apply()};
 
 // 상세 보기
-const dlg=$('dlg');let cur=null,per=90;
+let cur=null,per=90;
 function dfill(){
   const it=D[cur],h=it.h.slice(-per),has=it.h.length>=7;
   $('dgraph').hidden=!has;$('dwait').hidden=has;$('dwait').textContent=it.chk?'직접 고른 특가예요. 가격은 '+(+it.chk.slice(5,7))+'월 '+(+it.chk.slice(8))+'일 확인 기준이라 지금은 달라졌을 수 있어요.':'가격 기록을 모으는 중이에요. 1주일쯤 지나면 그래프가 보여요.';
@@ -72,13 +82,17 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 const rdo=new ResizeObserver(()=>{if(dlg.open)dfill()});rdo.observe($('dchart'));
 
 // 커뮤니티 핫딜
-let hf='전체',hq='',hshow=30;
 function ago(t){const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<1?'방금':m<60?m+'분 전':m<1440?Math.floor(m/60)+'시간 전':Math.floor(m/1440)+'일 전'}
-function happly(){let n=0;
-  document.querySelectorAll('#hlist li[data-s]').forEach(x=>{const ok=(hf==='전체'||x.dataset.r===hf||x.dataset.s===hf)&&(!hq||x.textContent.includes(hq));if(ok)n++;x.hidden=!ok||n>hshow});
-  $('hcnt').textContent=(hq?'"'+hq+'" 검색 결과 ':'')+n+'개 · 최근 3일';$('hmore').hidden=n<=hshow}
 document.querySelectorAll('#hlist time').forEach(t=>t.textContent=ago(t.getAttribute('datetime')));
-$('hsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;hshow=30;document.querySelectorAll('#hsrc button').forEach(x=>x.classList.toggle('on',x===b));happly()};
-$('hmore').onclick=()=>{hshow+=30;happly()};
-happly();
+if($('hsrc')){
+  let hf='전체',hq=new URLSearchParams(location.search).get('q')||'',hshow=30;
+  $('hq').value=hq;
+  const happly=()=>{let n=0;
+    document.querySelectorAll('#hlist li[data-s]').forEach(x=>{const ok=(hf==='전체'||x.dataset.r===hf||x.dataset.s===hf)&&(!hq||x.textContent.includes(hq));if(ok)n++;x.hidden=!ok||n>hshow});
+    $('hcnt').textContent=(hq?'"'+hq+'" 검색 결과 ':'')+n+'개 · 최근 3일';$('hmore').hidden=n<=hshow};
+  $('hsrc').onclick=e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;hshow=30;document.querySelectorAll('#hsrc button').forEach(x=>x.classList.toggle('on',x===b));happly()};
+  $('hform').onsubmit=e=>{e.preventDefault();hq=$('hq').value.trim();hshow=30;history.replaceState(null,'',hq?'?q='+encodeURIComponent(hq):location.pathname);happly()};
+  $('hmore').onclick=()=>{hshow+=30;happly()};
+  happly();
+}
 }
