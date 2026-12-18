@@ -45,7 +45,7 @@ $('sform').onsubmit=e=>{e.preventDefault();q=$('q').value.trim();setCat('전체'
 const dlg=$('dlg');let cur=null,per=90;
 function dfill(){
   const it=D[cur],h=it.h.slice(-per),has=it.h.length>=7;
-  $('dgraph').hidden=!has;$('dwait').hidden=has;
+  $('dgraph').hidden=!has;$('dwait').hidden=has;$('dwait').textContent=it.chk?'직접 고른 특가예요. 가격은 '+(+it.chk.slice(5,7))+'월 '+(+it.chk.slice(8))+'일 확인 기준이라 지금은 달라졌을 수 있어요.':'가격 기록을 모으는 중이에요. 1주일쯤 지나면 그래프가 보여요.';
   if(!has)return;
   const vs=h.map(x=>x[1]),avg=vs.reduce((a,b)=>a+b,0)/vs.length;
   $('drange').textContent=per===180?'최근 6개월':per===90?'최근 3개월':'최근 1개월';

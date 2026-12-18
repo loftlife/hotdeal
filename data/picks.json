@@ -1,1 +1,80 @@
-[]
+[
+ {
+  "id": "pick-coupang-9371774",
+  "name": "코카콜라 오리지널 350ml × 24개",
+  "cat": "식품",
+  "shop": "쿠팡",
+  "deliv": "무료배송 · 와우회원가",
+  "price": 18680,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzx9yIpM96",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ },
+ {
+  "id": "pick-coupang-lotteworld",
+  "name": "롯데월드 어드벤처 종합이용권 (1인, 종일)",
+  "cat": "여행·레저",
+  "shop": "쿠팡",
+  "deliv": "모바일 이용권 · 와우회원 28,000원",
+  "price": 39000,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzyakYhHCm",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ },
+ {
+  "id": "pick-coupang-5237524521",
+  "name": "휘슬러 에센 레드 실리콘 볶음스푼",
+  "cat": "생활용품",
+  "shop": "쿠팡",
+  "deliv": "무료배송 · 와우회원가",
+  "price": 15990,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzyf9r3jqe",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ },
+ {
+  "id": "pick-coupang-8997954886",
+  "name": "연세두유 무가당 국산약콩 99% 190ml × 16개",
+  "cat": "식품",
+  "shop": "쿠팡",
+  "deliv": "무료배송 · 와우회원가",
+  "price": 10650,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzyiJqtrlk",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ },
+ {
+  "id": "pick-coupang-9235174023",
+  "name": "다우니 호텔 컬렉션 화이트티 초고농축 섬유유연제 1.05L × 3개",
+  "cat": "생활용품",
+  "shop": "쿠팡",
+  "deliv": "무료배송 · 와우회원가",
+  "price": 16490,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzyk3kdfKm",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ },
+ {
+  "id": "pick-coupang-9196345662",
+  "name": "단미 고구마 듀얼 손난로 보조배터리 충전식 핫팩 2개",
+  "cat": "가전·디지털",
+  "shop": "쿠팡",
+  "deliv": "무료배송 · 와우회원가",
+  "price": 27700,
+  "ship": 0,
+  "url": "https://link.coupang.com/a/jzymUq915g",
+  "image": "",
+  "offers": [],
+  "checked": "2026-12-18"
+ }
+]

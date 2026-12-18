@@ -4,7 +4,7 @@
 - 스크래핑은 하지 않아요. 공식 API·제휴 프로그램만 써요.
 - API 키가 없으면 그 출처는 건너뛰어요 (GitHub Secrets에 넣으면 켜져요).
 - 하루 여러 번 돌아도 이력에는 그날의 가장 낮은 배송비 포함가 하나만 남겨요.
-- 직접 고른 특가(data/picks.json)는 항상 포함하고, 이력도 같이 쌓아요.
+- 직접 고른 특가(data/picks.json)는 항상 포함해요. 가격을 자동으로 다시 확인할 수 없어서 이력은 쌓지 않아요.
 """
 import json, os, time, hmac, hashlib, datetime, pathlib, urllib.request, urllib.parse
 
@@ -103,7 +103,8 @@ def main():
             continue
         seen.add(it["id"])
         items.append(it)
-        add_history(it, today)
+        if not it["id"].startswith("pick-"):  # 직접 고른 특가는 가격을 자동으로 다시 확인하지 못해서 기록을 쌓지 않아요
+            add_history(it, today)
     (DATA / "history").mkdir(exist_ok=True)
     (DATA / "deals.json").write_text(json.dumps({"updated": now.strftime("%m월 %d일 %H:%M"), "deals": items},
                                                 ensure_ascii=False, indent=1), encoding="utf-8")

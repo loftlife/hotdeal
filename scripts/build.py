@@ -11,13 +11,14 @@ DATA, SITE = ROOT / "data", ROOT / "site"
 DOMAIN = "https://hotdeal.chuckchuck.kr"
 ADSENSE = "ca-pub-9525174569093022"
 KST = datetime.timezone(datetime.timedelta(hours=9))
-CATS = ["가전·디지털", "식품", "생활용품", "육아", "패션·뷰티", "반려동물"]
+CATS = ["가전·디지털", "식품", "생활용품", "육아", "패션·뷰티", "반려동물", "여행·레저"]
 ICONS = {
     "가전·디지털": '<path d="M4 6h16v10H4zM9 20h6M12 16v4"/>',
     "식품": '<path d="M7 3v8a3 3 0 0 0 6 0V3M10 3v18M17 3c-2 2-2 7 0 9v9"/>',
     "생활용품": '<path d="M9 3h6v4l2 3v11H7V10l2-3z"/>',
     "육아": '<circle cx="12" cy="9" r="5"/><path d="M5 21c1-4 4-6 7-6s6 2 7 6"/>',
     "패션·뷰티": '<path d="M9 3h6l4 4-3 3v11H8V10L5 7z"/>',
+    "여행·레저": '<path d="M4 20h16M6 20V10l6-6 6 6v10M10 20v-5h4v5"/>',
     "반려동물": '<circle cx="7" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><path d="M8 17c0-3 2-5 4-5s4 2 4 5-2 3-4 3-4 0-4-3"/>',
 }
 DISCLOSURE = "이 사이트는 쿠팡 파트너스 등 제휴 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다."
@@ -124,7 +125,7 @@ def build_index(deals, glob, comm, updated):
         client.append({"name": d["name"], "cat": d["cat"], "shop": d["shop"], "deliv": d.get("deliv", ""),
                        "price": d["price"], "ship": d["ship"], "total": d["total"], "url": d["url"],
                        "badge": s["badge"], "h": [[x["date"], x["total"]] for x in h],
-                       "offers": d.get("offers", [])})
+                       "offers": d.get("offers", []), "chk": d.get("checked", "")})
     cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows))
     if not cards:
         cards = '<div class="empty" style="grid-column:1/-1"><b>오늘의 특가를 준비하고 있어요</b>곧 배송비 포함가로 정리한 특가가 올라와요.</div>'
@@ -135,7 +136,7 @@ def build_index(deals, glob, comm, updated):
     if rows:
         fi = next((i for i, (d, s) in enumerate(rows) if s["days"] >= 14), 0)
         d, s = rows[fi]
-        feat = (f'<div class="card" id="feat"><p class="kick">지금 가장 많이 떨어진 특가</p><div class="feat">{pic(d)}<div>'
+        feat = (f'<div class="card" id="feat"><p class="kick">{"지금 가장 많이 떨어진 특가" if s["days"] >= 14 else "오늘의 추천 특가"}</p><div class="feat">{pic(d)}<div>'
                 f'<div class="meta">{e(d["cat"])} · {e(d["shop"])} · {e(d.get("deliv", ""))}</div><h3>{e(d["name"])}</h3>{badge(s)}</div></div>'
                 f'<div class="plabel">배송비 포함가</div><div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div>'
                 + (f'<div class="chartbox"><div class="ct"><span>가격 변동 (3개월, 배송비 포함)</span><span>평균 {won(s["avg"])}원</span></div><svg class="chart" id="fchart" data-i="{fi}"></svg></div>' if s["days"] >= 14 else "")
