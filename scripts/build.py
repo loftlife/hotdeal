@@ -90,7 +90,7 @@ def page(title, desc, path, body, extra_head=""):
 <body>
 <header><div class="wrap">
   <a class="logo" href="index.html"><i>%</i>핫딜척척</a>
-  <nav><a href="index.html#today">오늘의 특가</a><a href="index.html#global">해외직구</a><a href="index.html#community">커뮤니티</a></nav>
+  <nav><a href="picks.html">추천 특가</a><a href="hot.html">지금 올라온 핫딜</a></nav>
 </div></header>
 <div class="disc"><div class="wrap">{DISCLOSURE}</div></div>
 <main>{body}</main>
@@ -112,88 +112,24 @@ def deal_card(d, s, i):
             f'<div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div></div></div></button>')
 
 
-def build_index(deals, glob, comm, updated):
-    rows = []
-    for d in deals:
-        if d.get("ship") is None:  # 배송비 모르면 특가 목록에서 빼요
-            continue
-        d["total"] = d["price"] + d["ship"]
-        rows.append((d, stats(d)))
-    rows.sort(key=lambda r: -r[1]["drop"])
-    client = []
-    for d, s in rows:
-        h = [x for x in history(d["id"])[-180:] if x.get("total")]
-        client.append({"name": d["name"], "cat": d["cat"], "shop": d["shop"], "deliv": d.get("deliv", ""),
-                       "price": d["price"], "ship": d["ship"], "total": d["total"], "url": d["url"],
-                       "badge": s["badge"], "h": [[x["date"], x["total"]] for x in h],
-                       "offers": d.get("offers", []), "chk": d.get("checked", "")})
-    cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows))
-    if not cards:
-        cards = '<div class="empty" style="grid-column:1/-1"><b>오늘의 특가를 준비하고 있어요</b>곧 배송비 포함가로 정리한 특가가 올라와요.</div>'
-    chips = "".join(f'<button data-c="{c}">{c}</button>' for c in CATS)
-    seg = '<button data-c="전체" class="on">전체</button>' + chips
-
-    feat = ""
-    if rows:
-        fi = next((i for i, (d, s) in enumerate(rows) if s["days"] >= 14), 0)
-        d, s = rows[fi]
-        feat = (f'<div class="card" id="feat"><p class="kick">{"지금 가장 많이 떨어진 특가" if s["days"] >= 14 else "오늘의 추천 특가"}</p><div class="feat">{pic(d)}<div>'
-                f'<div class="meta">{e(d["cat"])} · {e(d["shop"])} · {e(d.get("deliv", ""))}</div><h3>{e(d["name"])}</h3>{badge(s)}</div></div>'
-                f'<div class="plabel">배송비 포함가</div><div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div>'
-                + (f'<div class="chartbox"><div class="ct"><span>가격 변동 (3개월, 배송비 포함)</span><span>평균 {won(s["avg"])}원</span></div><svg class="chart" id="fchart" data-i="{fi}"></svg></div>' if s["days"] >= 14 else "")
-                + f'<button class="btn" data-open="{fi}">자세히 보기</button></div>')
+def hot_row(c):
+    if c.get("total") is not None:
+        price = "무료" if c["total"] == 0 else f'{won(c["total"])}<small>원</small>'
+        sub = "" if c["total"] == 0 else ("무료배송" if c["ship"] == 0 else f'상품가 {won(c["price"])}원 + 배송비 {won(c["ship"])}원')
+    elif c.get("price") is not None:
+        price, sub = f'{won(c["price"])}<small>원</small>', "배송비 확인 필요"
+    elif c.get("foreign"):
+        price, sub = e(c["foreign"]), "해외 가격 · 관부가세 별도"
     else:
-        feat = '<div class="card" id="feat"><p class="kick">핫딜척척은 이렇게 보여드려요</p><h3>모든 가격은 배송비 포함가</h3><p class="muted" style="margin-top:8px">크게 보이는 가격은 항상 배송비까지 더한 금액이에요. 상품을 누르면 가격이 어떻게 변해 왔는지 그래프로 보여드려요.</p></div>'
+        price, sub = "", ""
+    pr = f'<div class="hp"><b>{price}</b><span>{sub}</span></div>' if price else ""
+    shop = f'<span class="shop">{e(c["shop"])}</span>' if c.get("shop") else ""
+    return (f'<li data-r="{e(c["region"])}" data-s="{e(c["source"])}"><a href="{e(c["url"])}" rel="nofollow noopener" target="_blank">'
+            f'<div class="hm">{shop}<span>{e(c["source"])} {e(c["board"])}</span> · <time datetime="{e(c["time"])}"></time></div>'
+            f'<div class="ht">{e(c["name"])}</div>{pr}</a></li>')
 
-    gl = ""
-    for g in glob:
-        a = g["kr"]["price"] + g["kr"]["ship"]; b = g["ali"]["price"] + g["ali"]["ship"]; mx = max(a, b)
-        win = "kr" if a <= b else "ali"
-        def row(who, o, t, k):
-            return (f'<div class="row{" win" if win == k else ""}"><span class="who">{who}<small>{e(o["days"])}</small></span>'
-                    f'<div class="t"><div class="f" style="width:{t / mx * 100:.1f}%"></div></div><b>{won(t)}원</b></div>')
-        save = f'알리가 {won(a - b)}원 저렴 · 대신 배송이 느려요' if win == "ali" else f'국내가 {won(b - a)}원 저렴하고 배송도 빨라요'
-        gl += (f'<div class="card"><h3>{e(g["name"])}</h3><div class="muted" style="font-size:14px">배송비 포함가</div>'
-               f'{row("국내", g["kr"], a, "kr")}{row("알리", g["ali"], b, "ali")}<div class="save">{save}</div>'
-               f'<div class="sort" style="margin-top:12px"><a class="go" href="{e(g["kr"]["url"])}" rel="sponsored noopener" target="_blank">국내 보기</a>'
-               f'<a class="go" href="{e(g["ali"]["url"])}" rel="sponsored noopener" target="_blank">알리 보기</a></div></div>')
-    gsec = (f'<section class="band" id="global" style="padding-top:8px"><div class="wrap"><h2>해외직구 비교</h2>'
-            f'<div class="muted">국내 최저가와 알리익스프레스를 배송비 포함가로 나란히 봐요.</div><div class="cmp">{gl}</div>'
-            f'<p class="note">해외직구는 관부가세가 따로 붙을 수 있어요. 배송 기간은 쇼핑몰 안내 기준이에요.</p></div></section>') if gl else ""
 
-    cl = "".join(f'<li><a href="{e(c["url"])}" rel="nofollow noopener" target="_blank"><div><div class="tt">{e(c["title"])}</div>'
-                 f'<div class="src">{e(c["source"])} · {e(c.get("time", ""))}</div></div><span class="go">원문 보기 ↗</span></a></li>' for c in comm[:20])
-    csec = (f'<section class="band" id="community" style="padding-top:8px"><div class="wrap"><h2>커뮤니티 핫딜</h2>'
-            f'<div class="muted">다른 커뮤니티에 올라온 핫딜 제목만 모았어요. 누르면 원래 글로 이동해요.</div><ul class="list">{cl}</ul></div></section>') if cl else ""
-
-    body = f"""
-  <section class="hero"><div class="wrap">
-    <div>
-      <h1>진짜 싼 건지,<br>그래프 보고 사요.</h1>
-      <p>모든 가격은 배송비 포함가예요. 오늘의 특가를 하루 3번 모아 드려요.</p>
-      <form class="search" id="sform"><input id="q" placeholder="상품 이름으로 찾기" aria-label="상품 검색"><button>검색</button></form>
-      <div class="hero-links" id="hchips">{chips}</div>
-    </div>
-    {feat}
-  </div></section>
-  <section class="band" id="today"><div class="wrap">
-    <div class="head">
-      <div><h2>오늘의 특가</h2><div class="muted" id="cnt">{len(rows)}개 상품 · 배송비 포함가 기준</div></div>
-      <div class="sort" id="sort"><button class="on" data-s="drop">많이 떨어진 순</button><button data-s="low">낮은 가격 순</button></div>
-    </div>
-    <div class="seg" id="cats">{seg}</div>
-    <div class="grid" id="deals">{cards}</div>
-    <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 순위에서 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: {e(updated)}</p>
-    <div class="cp">
-      <div class="cp-t">쿠팡 카테고리 베스트</div>
-      <iframe src="https://ads-partners.coupang.com/widgets.html?id=1068628&template=carousel&trackingCode=AF5290367&subId=hotdeal&width=680&height=140&tsource=" width="680" height="140" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 카테고리 베스트"></iframe>
-      <div class="cp-n">이 배너는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
-    </div>
-    <div class="ad">광고</div>
-  </div></section>
-  {gsec}
-  {csec}
-  <dialog id="dlg"><div class="dlg">
+DIALOG = """  <dialog id="dlg"><div class="dlg">
     <button class="x" id="dx" aria-label="닫기">×</button>
     <div class="meta" id="dmeta"></div>
     <h3 id="dname" style="font-size:24px;font-weight:800;padding-right:48px;letter-spacing:-.01em"></h3>
@@ -210,13 +146,134 @@ def build_index(deals, glob, comm, updated):
     <div id="dshopsbox" hidden><div class="plabel">쇼핑몰별 배송비 포함가</div><ul class="shops" id="dshops"></ul></div>
     <a class="btn" id="dgo" href="#" rel="sponsored noopener" target="_blank">쇼핑몰에서 보기</a>
     <div class="aff">제휴 링크 · 가격과 배송비는 조회 시점 기준이에요</div>
-  </div></dialog>
+  </div></dialog>"""
+
+
+def prep_picks(deals):
+    rows = []
+    for d in deals:
+        if d.get("ship") is None:  # 배송비 모르면 특가 목록에서 빼요
+            continue
+        d["total"] = d["price"] + d["ship"]
+        st = stats(d)
+        if st["days"] < 7 and d.get("orig"):  # 기록이 쌓이기 전에는 쇼핑몰 정가 대비 할인율로 순서를 정해요
+            st["drop"] = max(0, 1 - d["total"] / d["orig"])
+        rows.append((d, st))
+    rows.sort(key=lambda r: -r[1]["drop"])  # 메인 롤링 5개도 이 순서(할인 폭 큰 순)
+    client = []
+    for d, s in rows:
+        h = [x for x in history(d["id"])[-180:] if x.get("total")]
+        client.append({"name": d["name"], "cat": d["cat"], "shop": d["shop"], "deliv": d.get("deliv", ""),
+                       "price": d["price"], "ship": d["ship"], "total": d["total"], "url": d["url"],
+                       "badge": s["badge"], "h": [[x["date"], x["total"]] for x in h],
+                       "offers": d.get("offers", []), "chk": d.get("checked", "")})
+    return rows, client
+
+
+def tail(client):
+    return (DIALOG + f"""
   <script type="application/json" id="data">{json.dumps(client, ensure_ascii=False).replace("</", "<\\/")}</script>
   <script src="assets/app.js?v={VERSION}"></script>
+""")
+
+
+EMPTY_PICKS = '<div class="empty" style="grid-column:1/-1"><b>오늘의 특가를 준비하고 있어요</b>곧 배송비 포함가로 정리한 특가가 올라와요.</div>'
+EMPTY_HOT = '<li class="empty"><b>핫딜을 모으고 있어요</b>잠시 뒤 다시 들러 주세요.</li>'
+HOT_NOTE = '<p class="note">커뮤니티가 공식으로 제공하는 RSS에서 제목과 링크만 가져와요. 누르면 원래 글로 이동해요. 가격은 글 제목 기준이라 지금은 품절이거나 바뀌었을 수 있어요.</p>'
+CP_BANNER = """    <div class="cp">
+      <div class="cp-t">쿠팡 카테고리 베스트</div>
+      <iframe src="https://ads-partners.coupang.com/widgets.html?id=1068628&template=carousel&trackingCode=AF5290367&subId=hotdeal&width=680&height=140&tsource=" width="680" height="140" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 카테고리 베스트"></iframe>
+      <div class="cp-n">이 배너는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</div>
+    </div>
 """
-    return page("핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 가격 그래프",
-                "쿠팡, G마켓, 11번가 등 오늘의 특가를 배송비 포함가로 모아 보고, 가격 변동 그래프로 지금 사도 되는 가격인지 확인하세요.",
-                "", body)
+
+
+def slide(d, s, i):
+    return (f'<div class="card slide"><p class="kick">{"지금 가장 많이 떨어진 특가" if s["days"] >= 14 else "오늘의 특가"}</p><div class="feat">{pic(d)}<div>'
+            f'<div class="meta">{e(d["shop"])} · {e(d.get("deliv", ""))}</div><h3>{e(d["name"])}</h3>{badge(s)}</div></div>'
+            f'<div class="plabel">배송비 포함가</div><div class="total">{won(d["total"])}<small>원</small></div><div class="split">{split(d)}</div>'
+            + (f'<div class="chartbox"><div class="ct"><span>가격 변동 (3개월, 배송비 포함)</span><span>평균 {won(s["avg"])}원</span></div><svg class="chart fchart" data-i="{i}"></svg></div>' if s["days"] >= 14 else "")
+            + f'<button class="btn" data-open="{i}">자세히 보기</button></div>')
+
+
+def comm_items(comm):
+    return comm.get("items", []) if isinstance(comm, dict) else comm
+
+
+def build_index(deals, comm, updated):
+    rows, client = prep_picks(deals)
+    if rows:
+        top = rows[:5]
+        dots = "".join(f'<button aria-label="{k + 1}번째 특가"{" class=on" if k == 0 else ""}></button>' for k in range(len(top)))
+        feat = (f'<div class="roll" id="roll"><div class="track" id="track">{"".join(slide(d, s, i) for i, (d, s) in enumerate(top))}</div>'
+                + (f'<div class="dots" id="dots">{dots}</div>' if len(top) > 1 else "") + '</div>')
+    else:
+        feat = '<div class="card"><p class="kick">핫딜척척은 이렇게 보여드려요</p><h3>모든 가격은 배송비 포함가</h3><p class="muted" style="margin-top:8px">크게 보이는 가격은 항상 배송비까지 더한 금액이에요.</p></div>'
+    cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows[:12])) or EMPTY_PICKS
+    citems = comm_items(comm)
+    hot = "".join(hot_row(c) for c in citems[:24]) or EMPTY_HOT
+    body = f"""
+  <section class="hero"><div class="wrap">
+    <div>
+      <h1>오늘의 핫딜,<br>배송비까지 더해서.</h1>
+      <p>핫딜척척이 고른 특가와 커뮤니티 핫딜을 한곳에서 봐요. 크게 보이는 가격은 항상 배송비 포함가예요.</p>
+      <form class="search" action="hot.html"><input name="q" placeholder="핫딜 검색 (예: 라면, 에어팟)" aria-label="핫딜 검색"><button>검색</button></form>
+    </div>
+    {feat}
+  </div></section>
+  <section class="band" id="today"><div class="wrap">
+    <div class="head"><div><h2>핫딜척척 추천 특가</h2><div class="muted">배송비 포함가 기준 · 마지막 갱신 {e(updated)}</div></div><a class="morel" href="picks.html">더보기 →</a></div>
+    <div class="grid" id="deals">{cards}</div>
+    <a class="more" href="picks.html">추천 특가 {len(rows)}개 전체 보기</a>
+  </div></section>
+  <section class="band" id="hot"><div class="wrap">
+    <div class="head"><div><h2>지금 올라온 핫딜</h2><div class="muted">뽐뿌·루리웹 · 30분마다 갱신</div></div><a class="morel" href="hot.html">더보기 →</a></div>
+    <ul class="hl" id="hlist">{hot}</ul>
+    <a class="more" href="hot.html">지금 올라온 핫딜 {len(citems)}개 전체 보기</a>
+    {HOT_NOTE}
+{CP_BANNER}    <div class="ad">광고</div>
+  </div></section>
+""" + tail(client)
+    return page("핫딜척척 - 배송비 포함가로 보는 오늘의 특가와 커뮤니티 핫딜",
+                "핫딜척척이 고른 오늘의 특가와 뽐뿌·루리웹 커뮤니티 핫딜을 배송비 포함가로 한곳에서 보세요.", "", body)
+
+
+def build_picks(deals, updated):
+    rows, client = prep_picks(deals)
+    cards = "".join(deal_card(d, s, i) for i, (d, s) in enumerate(rows)) or EMPTY_PICKS
+    seg = '<button data-c="전체" class="on">전체</button>' + "".join(f'<button data-c="{c}">{c}</button>' for c in CATS)
+    body = f"""
+  <section class="band sub" id="today"><div class="wrap">
+    <div class="head">
+      <div><h1 class="h2">핫딜척척 추천 특가</h1><div class="muted" id="cnt">{len(rows)}개 상품 · 배송비 포함가 기준</div></div>
+      <div class="sort" id="sort"><button class="on" data-s="drop">많이 떨어진 순</button><button data-s="low">낮은 가격 순</button></div>
+    </div>
+    <div class="seg" id="cats">{seg}</div>
+    <div class="grid" id="deals">{cards}</div>
+    <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: {e(updated)}</p>
+{CP_BANNER}    <div class="ad">광고</div>
+  </div></section>
+""" + tail(client)
+    return page("핫딜척척 추천 특가 - 배송비 포함가 기준", "핫딜척척이 고른 오늘의 특가를 배송비 포함가와 가격 그래프로 비교하세요.", "picks.html", body)
+
+
+def build_hot(comm):
+    citems = comm_items(comm)
+    hot = "".join(hot_row(c) for c in citems) or EMPTY_HOT
+    srcs = '<button data-f="전체" class="on">전체</button><button data-f="국내">국내</button><button data-f="해외">해외</button>' + "".join(
+        f'<button data-f="{e(x)}">{e(x)}</button>' for x in dict.fromkeys(c["source"] for c in citems))
+    body = f"""
+  <section class="band sub" id="hot"><div class="wrap">
+    <div class="head"><div><h1 class="h2">지금 올라온 핫딜</h1><div class="muted" id="hcnt">{len(citems)}개 · 최근 3일</div></div></div>
+    <form class="search line" id="hform"><input id="hq" name="q" placeholder="핫딜 검색" aria-label="핫딜 검색"><button>검색</button></form>
+    <div class="seg" id="hsrc">{srcs}</div>
+    <ul class="hb" id="hlist">{hot}</ul>
+    <button class="more" id="hmore" hidden>더 보기</button>
+    {HOT_NOTE}
+    <div class="ad">광고</div>
+  </div></section>
+""" + tail([])
+    return page("지금 올라온 핫딜 - 핫딜척척", "뽐뿌·루리웹 커뮤니티 핫딜을 30분마다 모아 배송비 포함가로 보여드려요.", "hot.html", body)
 
 
 def prose(title, inner, path):
@@ -257,8 +314,11 @@ def main():
     now = datetime.datetime.now(KST)
     VERSION = now.strftime("%y%m%d%H%M")
     meta = load("deals.json", {"updated": "", "deals": []})
+    upd = meta.get("updated") or now.strftime("%m월 %d일 %H:%M")
     out = {
-        "index.html": build_index(meta["deals"], load("global.json", []), load("community.json", []), meta.get("updated") or now.strftime("%m월 %d일 %H:%M")),
+        "index.html": build_index(meta["deals"], load("community.json", {}), upd),
+        "picks.html": build_picks(meta["deals"], upd),
+        "hot.html": build_hot(load("community.json", {})),
         "about.html": prose("소개", ABOUT, "about.html"),
         "privacy.html": prose("개인정보처리방침", PRIVACY, "privacy.html"),
         "contact.html": prose("문의", CONTACT, "contact.html"),
@@ -270,7 +330,7 @@ def main():
     (SITE / "ads.txt").write_text("google.com, pub-9525174569093022, DIRECT, f08c47fec0942fa0\n")
     (SITE / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {DOMAIN}/sitemap.xml\n")
     today = now.strftime("%Y-%m-%d")
-    urls = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{today}</lastmod></url>" for p in ["", "about.html", "privacy.html", "contact.html"])
+    urls = "".join(f"<url><loc>{DOMAIN}/{p}</loc><lastmod>{today}</lastmod></url>" for p in ["", "picks.html", "hot.html", "about.html", "privacy.html", "contact.html"])
     (SITE / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n')
     print(f"built {len(out)} pages, {len(meta['deals'])} deals")
 
