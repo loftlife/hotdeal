@@ -90,7 +90,7 @@ def page(title, desc, path, body, extra_head=""):
 <body>
 <header><div class="wrap">
   <a class="logo" href="index.html"><i>%</i>핫딜척척</a>
-  <nav><a href="index.html#hot">커뮤니티 핫딜</a><a href="index.html#today">추천 특가</a><a href="index.html#global">해외직구</a></nav>
+  <nav><a href="index.html#today">추천 특가</a><a href="index.html#hot">커뮤니티 핫딜</a><a href="index.html#global">해외직구</a></nav>
 </div></header>
 <div class="disc"><div class="wrap">{DISCLOSURE}</div></div>
 <main>{body}</main>
@@ -188,18 +188,10 @@ def build_index(deals, glob, comm, updated):
     body = f"""
   <section class="hero hero-s"><div class="wrap">
     <div>
-      <h1>커뮤니티 핫딜,<br>한 번에 모아 봐요.</h1>
-      <p>뽐뿌·루리웹 핫딜을 30분마다 모아요. 가격은 배송비까지 더해서 보여드려요.</p>
+      <h1>오늘의 핫딜,<br>배송비까지 더해서.</h1>
+      <p>핫딜척척이 고른 특가와 커뮤니티 핫딜을 한곳에서 봐요. 크게 보이는 가격은 항상 배송비 포함가예요.</p>
       <form class="search" id="sform"><input id="q" placeholder="핫딜 검색 (예: 라면, 에어팟)" aria-label="핫딜 검색"><button>검색</button></form>
     </div>
-  </div></section>
-  <section class="band" id="hot"><div class="wrap">
-    <div class="head"><div><h2>지금 올라온 핫딜</h2><div class="muted" id="hcnt">{len(citems)}개 · 최근 3일</div></div></div>
-    <div class="seg" id="hsrc">{srcs}</div>
-    <ul class="hl" id="hlist">{hot}</ul>
-    <button class="more" id="hmore" hidden>더 보기</button>
-    <p class="note">커뮤니티가 공식으로 제공하는 RSS에서 제목과 링크만 가져와요. 누르면 원래 글로 이동해요. 가격은 글 제목 기준이라 지금은 품절이거나 바뀌었을 수 있어요.</p>
-    <div class="ad">광고</div>
   </div></section>
   <section class="band" id="today"><div class="wrap">
     <div class="head">
@@ -209,6 +201,13 @@ def build_index(deals, glob, comm, updated):
     <div class="seg" id="cats">{seg}</div>
     <div class="grid" id="deals">{cards}</div>
     <p class="note">순위와 할인 폭은 모두 배송비 포함가로 계산해요. 배송비를 알 수 없는 상품은 순위에서 빼요. 가격과 배송비는 조회 시점 기준이며 쇼핑몰에서 바뀔 수 있어요. 마지막 갱신: {e(updated)}</p>
+  </div></section>
+  <section class="band" id="hot"><div class="wrap">
+    <div class="head"><div><h2>지금 올라온 핫딜</h2><div class="muted" id="hcnt">{len(citems)}개 · 최근 3일</div></div></div>
+    <div class="seg" id="hsrc">{srcs}</div>
+    <ul class="hl" id="hlist">{hot}</ul>
+    <button class="more" id="hmore" hidden>더 보기</button>
+    <p class="note">커뮤니티가 공식으로 제공하는 RSS에서 제목과 링크만 가져와요. 누르면 원래 글로 이동해요. 가격은 글 제목 기준이라 지금은 품절이거나 바뀌었을 수 있어요.</p>
     <div class="cp">
       <div class="cp-t">쿠팡 카테고리 베스트</div>
       <iframe src="https://ads-partners.coupang.com/widgets.html?id=1068628&template=carousel&trackingCode=AF5290367&subId=hotdeal&width=680&height=140&tsource=" width="680" height="140" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" loading="lazy" title="쿠팡 카테고리 베스트"></iframe>

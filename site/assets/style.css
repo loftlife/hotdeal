@@ -142,3 +142,10 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .hp b{font-size:19px;font-weight:800}.hp b small{font-size:14px;margin-left:1px}.hp span{font-size:13px;color:var(--sub)}
 .hl .empty{padding:28px 0;text-align:center;color:var(--sub)}.hl .empty b{display:block;color:var(--ink);font-size:17px}
 .more{display:block;width:100%;margin-top:14px;height:48px;border:1px solid var(--line);background:var(--bg);border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+.hl{border-top:0;display:grid;gap:10px;grid-template-columns:1fr}
+.hl li{border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.hl li:hover{border-color:var(--main)}
+.hl a{padding:14px 16px;height:100%}
+.hl .empty{grid-column:1/-1;border:1px dashed var(--line)}
+@media(min-width:720px){.hl{grid-template-columns:1fr 1fr}}
+@media(min-width:1000px){.hl{grid-template-columns:1fr 1fr 1fr}}
