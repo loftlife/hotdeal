@@ -1,4 +1,4 @@
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#ffffff,#141011);--soft:light-dark(#f6f3f3,#1f191a);--line:light-dark(#ebe4e4,#33292b);
 --ink:light-dark(#1d1416,#f3eded);--sub:light-dark(#6b5f61,#b3a6a8);
 --main:light-dark(#d62839,#ff5a64);--main-ink:light-dark(#ffffff,#1a0709);--main-soft:light-dark(#fdecee,#3a1a1e);
@@ -19,7 +19,7 @@ nav a.on{background:var(--main-soft);color:var(--main)}
 .disc{background:var(--soft);font-size:13px;color:var(--sub);padding:7px 0;border-bottom:1px solid var(--line)}
 .hero{background:var(--main);color:#fff;padding:40px 0 52px}
 :root[data-theme=dark] .hero{background:#9e1622}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:#9e1622}}
+
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
 h1{font-size:clamp(32px,6vw,48px);line-height:1.15;margin:0 0 14px;letter-spacing:-.02em}
 .hero p{margin:0;font-size:18px;opacity:.9}
